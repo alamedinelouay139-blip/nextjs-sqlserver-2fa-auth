@@ -1,0 +1,37 @@
+datasource db {
+  provider = "sqlserver"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id           String   @id @default(dbgenerated("NEWID()")) @db.UniqueIdentifier
+  name         String   @db.NVarChar(100)
+  email        String   @unique @db.NVarChar(255)
+  passwordHash String   @map("PasswordHash") @db.NVarChar(Max)
+  role         String   @default("USER") @db.NVarChar(20)
+  isDisabled   Boolean  @default(false) @map("IsDisabled") @db.Bit
+  createdAt    DateTime @default(dbgenerated("GETDATE()")) @map("CreatedAt") @db.DateTime2
+  updatedAt    DateTime @default(dbgenerated("GETDATE()")) @updatedAt @map("UpdatedAt") @db.DateTime2
+
+  otps         Otp[]
+
+  @@map("Users")
+}
+
+model Otp {
+  id        String   @id @default(dbgenerated("NEWID()")) @db.UniqueIdentifier
+  userId    String   @map("UserId") @db.UniqueIdentifier
+  code      String   @db.NVarChar(10)
+  expiresAt DateTime @map("ExpiresAt") @db.DateTime2
+  used      Boolean  @default(false) @db.Bit
+  attempts  Int      @default(0) @db.Int
+  createdAt DateTime @default(dbgenerated("GETDATE()")) @map("CreatedAt") @db.DateTime2
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("OTPs")
+}
